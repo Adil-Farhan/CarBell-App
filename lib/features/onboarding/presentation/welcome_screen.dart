@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/carbell_app.dart';
 import '../../../app/theme/carbell_colors.dart';
+import '../../../shared/widgets/mutexia_credit.dart';
 import '../../../shared/widgets/carbell_logo.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -51,6 +52,7 @@ class WelcomeScreen extends StatelessWidget {
                             Navigator.pushNamed(context, CarBellRoutes.signIn),
                         child: const Text('I already have an account'),
                       ),
+                      const MutexiaCredit(),
                     ],
                   ),
                 ),

@@ -10,6 +10,13 @@ class ContactRequestsController extends ChangeNotifier {
   ContactRequestsController(this._repository);
 
   final ContactRequestsRepository _repository;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   ContactRequestsStatus _status = ContactRequestsStatus.loading;
   ContactRequestsStatus get status => _status;
@@ -37,7 +44,7 @@ class ContactRequestsController extends ChangeNotifier {
     _status = ContactRequestsStatus.loading;
     _message = null;
     _paginationMessage = null;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
     try {
       final page = await _repository.list();
       _items = page.items;
@@ -50,7 +57,7 @@ class ContactRequestsController extends ChangeNotifier {
       _message = 'Requests could not be loaded. Please try again.';
       _status = ContactRequestsStatus.error;
     }
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> loadMore() async {
@@ -58,7 +65,7 @@ class ContactRequestsController extends ChangeNotifier {
     if (cursor == null || _loadingMore) return;
     _loadingMore = true;
     _paginationMessage = null;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
     try {
       final page = await _repository.list(cursor: cursor);
       final existingIds = _items.map((item) => item.id).toSet();
@@ -74,7 +81,7 @@ class ContactRequestsController extends ChangeNotifier {
           'More requests could not be loaded. Please try again.';
     } finally {
       _loadingMore = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -84,7 +91,7 @@ class ContactRequestsController extends ChangeNotifier {
       for (final current in _items)
         if (current.id == updated.id) updated else current,
     ];
-    notifyListeners();
+    if (!_disposed) notifyListeners();
     return updated;
   }
 }

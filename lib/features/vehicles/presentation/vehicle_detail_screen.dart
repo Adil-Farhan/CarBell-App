@@ -7,6 +7,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/privacy_banner.dart';
 import '../../auth/application/auth_scope.dart';
 import '../../qr_codes/application/qr_codes_controller.dart';
+import '../../qr_codes/presentation/share_qr_screen.dart';
 import '../../qr_codes/data/qr_code.dart';
 import '../../qr_codes/data/qr_codes_repository.dart';
 import '../../qr_codes/data/qr_secret_store.dart';
@@ -91,6 +92,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Archive this vehicle?'),
         content: const Text(
           'It will leave your active vehicle list and its QR code will stop accepting new requests.',
@@ -270,6 +272,7 @@ class _QrReady extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Replace this QR code?'),
         content: const Text(
           'The current printed QR will stop working immediately. Print and place the new QR on your vehicle.',
@@ -295,6 +298,7 @@ class _QrReady extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Deactivate this QR?'),
         content: const Text(
           'The printed QR will stop accepting new requests. You can generate another one later.',
@@ -380,6 +384,7 @@ class _QrReady extends StatelessWidget {
                         data: publicUrl,
                         version: QrVersions.auto,
                         size: 220,
+                        padding: const EdgeInsets.all(22),
                         eyeStyle: const QrEyeStyle(
                           eyeShape: QrEyeShape.square,
                           color: CarBellColors.ink,
@@ -397,12 +402,20 @@ class _QrReady extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'Print or screenshot this code and place it where it can be scanned safely.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: controller.busy
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  ShareQrScreen(publicUrl: publicUrl),
+                            ),
+                          ),
+                    icon: const Icon(Icons.ios_share_rounded),
+                    label: const Text('Share & print QR'),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: publicUrl));
@@ -440,7 +453,7 @@ class _QrReady extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 18),
-                FilledButton.icon(
+                OutlinedButton.icon(
                   onPressed: controller.busy
                       ? null
                       : () => _regenerate(context),
@@ -499,13 +512,15 @@ class _QrHistoryTile extends StatelessWidget {
         ),
       ),
       title: Text(qrCode.isActive ? 'Active QR' : 'Previous QR'),
-      subtitle: Text('Activated ${_date(qrCode.activatedAt)}'),
-      trailing: qrCode.revokedAt == null
+      subtitle: Text(
+        [
+          'Activated ${_date(qrCode.activatedAt)}',
+          if (qrCode.revokedAt != null) 'Ended ${_date(qrCode.revokedAt!)}',
+        ].join('\n'),
+      ),
+      trailing: qrCode.isActive
           ? const Icon(Icons.check_circle, color: CarBellColors.success)
-          : Text(
-              'Ended\n${_date(qrCode.revokedAt!)}',
-              textAlign: TextAlign.end,
-            ),
+          : null,
     );
   }
 }

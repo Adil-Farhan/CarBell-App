@@ -8,14 +8,23 @@ import '../../activity/application/activity_controller.dart';
 import '../../activity/data/activity_item.dart';
 import '../../activity/data/activity_repository.dart';
 import '../../auth/application/auth_scope.dart';
+import '../../requests/application/contact_requests_controller.dart';
+import '../../requests/presentation/requests_tab.dart';
 import '../application/vehicles_controller.dart';
 import '../data/vehicle.dart';
 import '../data/vehicles_repository.dart';
 import 'vehicle_detail_screen.dart';
 
 class HomeTab extends StatefulWidget {
-  const HomeTab({super.key, required this.onSeeAllActivity});
+  const HomeTab({
+    super.key,
+    required this.requests,
+    required this.onRequests,
+    required this.onSeeAllActivity,
+  });
 
+  final ContactRequestsController requests;
+  final VoidCallback onRequests;
   final VoidCallback onSeeAllActivity;
 
   @override
@@ -80,17 +89,24 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Future<void> _refresh() async {
-    await Future.wait([_controller.load(), _activityController.load()]);
+    await Future.wait([
+      _controller.load(),
+      _activityController.load(),
+      widget.requests.load(),
+    ]);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const SizedBox.shrink(),
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: CarBellLogo(compact: true),
+        ),
         actions: [
           IconButton(
-            onPressed: () {},
+            onPressed: widget.onRequests,
             tooltip: 'Notifications',
             icon: const Icon(Icons.notifications_none_rounded),
           ),
@@ -107,8 +123,7 @@ class _HomeTabState extends State<HomeTab> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               children: [
-                const CarBellLogo(compact: true),
-                const SizedBox(height: 28),
+                const SizedBox(height: 16),
                 Text(_greeting(), style: Theme.of(context).textTheme.bodyLarge),
                 Text(
                   'Your vehicles',
@@ -147,6 +162,60 @@ class _HomeTabState extends State<HomeTab> {
                 },
                 if (_controller.status == VehiclesStatus.ready &&
                     _controller.vehicles.isNotEmpty) ...[
+                  ListenableBuilder(
+                    listenable: widget.requests,
+                    builder: (context, _) {
+                      final request = widget.requests.active.firstOrNull;
+                      if (request == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 20),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: CarBellColors.navy,
+                            borderRadius: BorderRadius.circular(22),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'Awaiting reply · ${request.vehicleDisplayName}',
+                                  style: const TextStyle(
+                                    color: CarBellColors.amber,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  request.reasonDisplayText,
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(color: Colors.white),
+                                ),
+                                const SizedBox(height: 16),
+                                FilledButton.icon(
+                                  icon: const Icon(Icons.reply_rounded),
+                                  label: const Text('Respond'),
+                                  onPressed: () async {
+                                    await Navigator.of(context).push<void>(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            ContactRequestDetailScreen(
+                                              request: request,
+                                              controller: widget.requests,
+                                            ),
+                                      ),
+                                    );
+                                    if (mounted) { await _activityController.load(); }
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                   const SizedBox(height: 28),
                   Row(
                     children: [

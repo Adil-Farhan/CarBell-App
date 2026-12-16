@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/carbell_colors.dart';
+import '../../../shared/widgets/mutexia_credit.dart';
 import '../../../shared/widgets/privacy_banner.dart';
 import '../../activity/presentation/activity_tab.dart';
 import '../../auth/application/auth_scope.dart';
+import '../../notifications/push_session.dart';
+import '../../requests/application/contact_requests_controller.dart';
+import '../../requests/data/contact_requests_repository.dart';
 import '../../requests/presentation/requests_tab.dart';
 import '../../vehicles/presentation/home_tab.dart';
 
@@ -14,16 +18,73 @@ class OwnerShell extends StatefulWidget {
   State<OwnerShell> createState() => _OwnerShellState();
 }
 
-class _OwnerShellState extends State<OwnerShell> {
+class _OwnerShellState extends State<OwnerShell> with WidgetsBindingObserver {
+  PushSession? _push;
+  final _showActive = ValueNotifier<int>(0);
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _push?.sync();
+      _requests.load();
+    }
+  }
+
+  void _showRequests() {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _showActive.value++;
+    setState(() => _index = 1);
+  }
+
+  void _onPush(bool opened) {
+    if (!mounted) return;
+    _requests.load();
+    if (opened) {
+      _showRequests();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('New vehicle contact request'),
+          action: SnackBarAction(label: 'View', onPressed: _showRequests),
+        ),
+      );
+    }
+  }
+
   int _index = 0;
   late final List<Widget> _pages;
 
+  late final ContactRequestsController _requests;
+  bool _initialized = false;
+
   @override
-  void initState() {
-    super.initState();
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _showActive.dispose();
+    _push?.dispose();
+    if (_initialized) _requests.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _requests = ContactRequestsController(
+      ContactRequestsApiRepository(AuthScope.of(context).api),
+    );
+    _initialized = true;
+    WidgetsBinding.instance.addObserver(this);
+    _push = PushSession(AuthScope.of(context).api, _onPush)..start();
+    _requests.load();
     _pages = [
-      HomeTab(onSeeAllActivity: () => setState(() => _index = 2)),
-      const RequestsTab(),
+      HomeTab(
+        requests: _requests,
+        onRequests: _showRequests,
+        onSeeAllActivity: () => setState(() => _index = 2),
+      ),
+      RequestsTab(controller: _requests, showActive: _showActive),
       const ActivityTab(),
       const _SettingsTab(),
     ];
@@ -32,8 +93,19 @@ class _OwnerShellState extends State<OwnerShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          for (var i = 0; i < _pages.length; i++)
+            TickerMode(enabled: i == _index, child: _pages[i]),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
+        labelBehavior:
+            MediaQuery.sizeOf(context).width < 350 ||
+                MediaQuery.textScalerOf(context).scale(12) > 15
+            ? NavigationDestinationLabelBehavior.onlyShowSelected
+            : NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: const [
@@ -84,9 +156,10 @@ class _SettingsTab extends StatelessWidget {
   Future<void> _confirmSignOut(BuildContext context) async {
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -178,6 +251,7 @@ class _SettingsTab extends StatelessWidget {
             icon: const Icon(Icons.logout_rounded),
             label: const Text('Sign out'),
           ),
+          const MutexiaCredit(),
         ],
       ),
     );

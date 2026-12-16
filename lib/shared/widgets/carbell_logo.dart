@@ -27,13 +27,18 @@ class CarBellLogo extends StatelessWidget {
           ),
         ),
         SizedBox(width: compact ? 10 : 14),
-        Text(
-          'CarBell',
-          style: TextStyle(
-            color: CarBellColors.ink,
-            fontSize: compact ? 22 : 38,
-            fontWeight: FontWeight.w900,
-            letterSpacing: compact ? -.7 : -1.5,
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'CarBell',
+              style: TextStyle(
+                color: CarBellColors.ink,
+                fontSize: compact ? 22 : 38,
+                fontWeight: FontWeight.w900,
+                letterSpacing: compact ? -.7 : -1.5,
+              ),
+            ),
           ),
         ),
       ],
