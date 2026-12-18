@@ -1,5 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../../core/config/app_config.dart';
 import 'auth_tokens.dart';
 
 abstract interface class AuthStore {
@@ -12,10 +13,14 @@ class SecureAuthStore implements AuthStore {
   SecureAuthStore({FlutterSecureStorage? storage})
     : _storage = storage ?? const FlutterSecureStorage();
 
-  static const _accessTokenKey = 'auth.access_token';
-  static const _accessExpiryKey = 'auth.access_expires_at';
-  static const _refreshTokenKey = 'auth.refresh_token';
-  static const _refreshExpiryKey = 'auth.refresh_expires_at';
+  // Never replay local development credentials against a deployed API.
+  static const _prefix = AppConfig.apiBaseUrl == 'http://127.0.0.1:5192'
+      ? 'auth'
+      : 'auth.${AppConfig.apiBaseUrl}';
+  static const _accessTokenKey = '$_prefix.access_token';
+  static const _accessExpiryKey = '$_prefix.access_expires_at';
+  static const _refreshTokenKey = '$_prefix.refresh_token';
+  static const _refreshExpiryKey = '$_prefix.refresh_expires_at';
 
   final FlutterSecureStorage _storage;
 

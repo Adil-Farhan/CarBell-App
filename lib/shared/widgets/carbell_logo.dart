@@ -13,18 +13,12 @@ class CarBellLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
+        Image.asset(
+          'assets/branding/carbell.png',
           width: size,
           height: size,
-          decoration: const BoxDecoration(
-            color: CarBellColors.primary,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.notifications_rounded,
-            color: Colors.white,
-            size: size * .5,
-          ),
+          filterQuality: FilterQuality.medium,
+          excludeFromSemantics: true,
         ),
         SizedBox(width: compact ? 10 : 14),
         Flexible(
